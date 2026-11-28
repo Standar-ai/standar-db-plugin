@@ -4,14 +4,21 @@
   "display_name": "Standar DB (staging)",
   "version": "0.1.0",
   "description": "Consulta de solo lectura a las bases de datos de Standar.",
-  "author": { "name": "Standar" },
+  "author": {
+    "name": "Standar"
+  },
   "server": {
     "type": "node",
     "entry_point": "server/bridge.js",
     "mcp_config": {
       "command": "node",
-      "args": ["${__dirname}/server/bridge.js"],
-      "env": { "DB_MCP_URL": "${user_config.url}", "DB_MCP_TOKEN": "${user_config.token}" }
+      "args": [
+        "${__dirname}/server/bridge.js"
+      ],
+      "env": {
+        "DB_MCP_URL": "${user_config.url}",
+        "DB_MCP_TOKEN": "${user_config.token}"
+      }
     }
   },
   "user_config": {
@@ -19,13 +26,15 @@
       "type": "string",
       "title": "URL del servicio",
       "default": "https://db-mcp.staging.standar.ai/mcp",
-      "required": true
+      "required": true,
+      "description": "URL del servicio. No la cambies salvo indicación del equipo."
     },
     "token": {
       "type": "string",
       "title": "Token",
       "sensitive": true,
-      "required": true
+      "required": true,
+      "description": "Token personal que te entregó el equipo."
     }
   }
 }
