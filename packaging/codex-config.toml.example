@@ -1,0 +1,6 @@
+# Codex (~/.codex/config.toml). Token from the environment, never in the file.
+[mcp_servers.standar-db-staging]
+command = "node"
+args = ["/ABSOLUTE/PATH/to/db-mcp-bridge.js"]
+env = { DB_MCP_URL = "https://db-mcp.staging.standar.ai/mcp" }
+env_vars = ["DB_MCP_TOKEN"]

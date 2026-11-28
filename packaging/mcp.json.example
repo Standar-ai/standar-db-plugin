@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "standar-db-staging": {
+      "command": "node",
+      "args": ["/ABSOLUTE/PATH/to/db-mcp-bridge.js"],
+      "env": { "DB_MCP_URL": "https://db-mcp.staging.standar.ai/mcp", "DB_MCP_TOKEN": "${DB_MCP_TOKEN}" }
+    }
+  }
+}
