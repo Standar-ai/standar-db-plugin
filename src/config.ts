@@ -10,7 +10,11 @@ export interface BridgeConfig {
 
 type Env = 'staging' | 'production';
 const TOKEN_RE = /^sdb_(staging|production)_\S+$/;
-const HOST_RE = /^db-mcp\.(staging|production)\.[a-z0-9.-]+$/;
+// Hosts exactos: el token solo se envía a estos nombres (no a cualquier db-mcp.* de otro dominio).
+const HOST_TO_ENV: Record<string, Env> = {
+  'db-mcp.staging.standar.ai': 'staging',
+  'db-mcp.standar.ai': 'production',
+};
 const LOOPBACK = new Set(['localhost', '127.0.0.1']);
 
 function requireVar(env: Record<string, string | undefined>, name: string, hint: string): string {
@@ -21,7 +25,7 @@ function requireVar(env: Record<string, string | undefined>, name: string, hint:
   return value;
 }
 
-function parseUrl(raw: string): { url: string; env: Env | null } {
+function parseUrl(raw: string, allowLocal: boolean): { url: string; env: Env | null } {
   let parsed: URL;
   try {
     parsed = new URL(raw);
@@ -32,7 +36,10 @@ function parseUrl(raw: string): { url: string; env: Env | null } {
   }
 
   if (LOOPBACK.has(parsed.hostname)) {
-    // Solo para pruebas locales: el entorno no se deduce del host.
+    // Solo con opt-in explícito (pruebas locales). Nunca por defecto.
+    if (!allowLocal) {
+      throw new ConfigError('DB_MCP_URL local solo se acepta con DB_MCP_ALLOW_LOCAL=1.');
+    }
     if (parsed.pathname !== '/mcp' || parsed.username || parsed.password) {
       throw new ConfigError('DB_MCP_URL debe terminar en /mcp y no llevar credenciales.');
     }
@@ -42,13 +49,13 @@ function parseUrl(raw: string): { url: string; env: Env | null } {
   if (parsed.protocol !== 'https:') {
     throw new ConfigError('DB_MCP_URL debe usar https.');
   }
-  const match = HOST_RE.exec(parsed.hostname);
-  if (!match || parsed.pathname !== '/mcp' || parsed.username || parsed.password || parsed.search) {
+  const hostEnv = HOST_TO_ENV[parsed.hostname];
+  if (!hostEnv || parsed.pathname !== '/mcp' || parsed.username || parsed.password || parsed.search) {
     throw new ConfigError(
       'DB_MCP_URL no tiene el formato esperado: https://db-mcp.<staging|production>.<dominio>/mcp',
     );
   }
-  return { url: parsed.toString(), env: match[1] as Env };
+  return { url: parsed.toString(), env: hostEnv };
 }
 
 function parseToken(raw: string): { token: string; env: Env } {
@@ -73,7 +80,7 @@ export function loadConfig(env: Record<string, string | undefined>): BridgeConfi
     'Indica el token que te entregó el administrador.',
   );
 
-  const { url, env: urlEnv } = parseUrl(rawUrl);
+  const { url, env: urlEnv } = parseUrl(rawUrl, env.DB_MCP_ALLOW_LOCAL === "1");
   const { token, env: tokenEnv } = parseToken(rawToken);
 
   if (urlEnv !== null && urlEnv !== tokenEnv) {

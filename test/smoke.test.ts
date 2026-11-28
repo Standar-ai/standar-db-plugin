@@ -35,7 +35,7 @@ describe('dist/bridge.js (humo)', () => {
   });
 
   it('sin token sale con error nombrando DB_MCP_TOKEN', async () => {
-    const r = await runBundle({ DB_MCP_URL: 'https://db-mcp.staging.example.test/mcp' }, []);
+    const r = await runBundle({ DB_MCP_URL: 'https://db-mcp.staging.standar.ai/mcp' }, []);
     expect(r.code).not.toBe(0);
     expect(r.stderr).toContain('DB_MCP_TOKEN');
   });
@@ -46,7 +46,7 @@ describe('dist/bridge.js (humo)', () => {
       server = await startFakeServer();
       server.respond(jsonEcho);
       const r = await runBundle(
-        { DB_MCP_URL: server.url, DB_MCP_TOKEN: `  ${VALID_TOKEN}\n` },
+        { DB_MCP_URL: server.url, DB_MCP_TOKEN: `  ${VALID_TOKEN}\n`, DB_MCP_ALLOW_LOCAL: '1' },
         [JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list', params: { a: 1 } })],
       );
       expect(r.code).toBe(0);

@@ -37,7 +37,12 @@ python3 - "$cfg" "$DEST/bridge.js" "$URL" <<'PY'
 import sys,re
 cfg,bridge,url=sys.argv[1:4]
 s=open(cfg).read()
-s=re.sub(r'\n?\[mcp_servers\.standar-db-staging(\.env)?\][^\[]*', '', s, flags=re.S)
+out=[]; skip=False
+for line in s.split("\n"):
+    if re.match(r'^\[', line):
+        skip = bool(re.match(r'^\[mcp_servers\.standar-db-staging(\.env)?\]\s*$', line))
+    if not skip: out.append(line)
+s="\n".join(out)
 s=s.rstrip()+f'''
 
 [mcp_servers.standar-db-staging]

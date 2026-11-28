@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { loadConfig, ConfigError } from '../src/config';
 
-const STAGING_URL = 'https://db-mcp.staging.example.test/mcp';
-const PROD_URL = 'https://db-mcp.production.example.test/mcp';
+const STAGING_URL = 'https://db-mcp.staging.standar.ai/mcp';
+const PROD_URL = 'https://db-mcp.standar.ai/mcp';
 const STAGING_TOKEN = 'sdb_staging_abcDEF123';
 const PROD_TOKEN = 'sdb_production_xyz789';
 
@@ -89,37 +89,37 @@ describe('loadConfig: formato del token', () => {
 describe('loadConfig: formato de la URL', () => {
   it('rechaza la URL de ejemplo sin entorno en el host', () => {
     const err = expectConfigError({
-      DB_MCP_URL: 'https://db-mcp.example.test/mcp',
+      DB_MCP_URL: 'https://db-mcp.evil.example.test/mcp',
       DB_MCP_TOKEN: STAGING_TOKEN,
     });
     expect(err.message).toContain('DB_MCP_URL');
-    expect(err.message).not.toContain('db-mcp.example.test');
+    expect(err.message).not.toContain('evil.example.test');
   });
 
   it('rechaza entorno fuera de {staging, production}', () => {
     expectConfigError({
-      DB_MCP_URL: 'https://db-mcp.dev.example.test/mcp',
+      DB_MCP_URL: 'https://db-mcp.dev.standar.ai/mcp',
       DB_MCP_TOKEN: 'sdb_dev_abc',
     });
   });
 
   it('rechaza ruta distinta de /mcp', () => {
     expectConfigError({
-      DB_MCP_URL: 'https://db-mcp.staging.example.test/otra',
+      DB_MCP_URL: 'https://db-mcp.staging.standar.ai/otra',
       DB_MCP_TOKEN: STAGING_TOKEN,
     });
   });
 
   it('rechaza dominio distinto del patrón db-mcp', () => {
     expectConfigError({
-      DB_MCP_URL: 'https://api.staging.example.test/mcp',
+      DB_MCP_URL: 'https://api.staging.standar.ai/mcp',
       DB_MCP_TOKEN: STAGING_TOKEN,
     });
   });
 
   it('rechaza http fuera de localhost (U10 https obligatorio)', () => {
     const err = expectConfigError({
-      DB_MCP_URL: 'http://db-mcp.staging.example.test/mcp',
+      DB_MCP_URL: 'http://db-mcp.staging.standar.ai/mcp',
       DB_MCP_TOKEN: STAGING_TOKEN,
     });
     expect(err.message).toContain('https');
@@ -131,10 +131,20 @@ describe('loadConfig: formato de la URL', () => {
 
   it('acepta localhost y 127.0.0.1 en http para pruebas', () => {
     expect(
-      loadConfig({ DB_MCP_URL: 'http://127.0.0.1:4010/mcp', DB_MCP_TOKEN: STAGING_TOKEN }).url,
+      loadConfig({ DB_MCP_URL: 'http://127.0.0.1:4010/mcp', DB_MCP_TOKEN: STAGING_TOKEN, DB_MCP_ALLOW_LOCAL: '1' }).url,
     ).toBe('http://127.0.0.1:4010/mcp');
     expect(
-      loadConfig({ DB_MCP_URL: 'http://localhost:4010/mcp', DB_MCP_TOKEN: PROD_TOKEN }).url,
+      loadConfig({ DB_MCP_URL: 'http://localhost:4010/mcp', DB_MCP_TOKEN: PROD_TOKEN, DB_MCP_ALLOW_LOCAL: '1' }).url,
     ).toBe('http://localhost:4010/mcp');
+  });
+});
+
+
+describe('hosts exactos y localhost con opt-in', () => {
+  it('rechaza un db-mcp.* de otro dominio aunque empiece igual', () => {
+    expect(() => loadConfig({ DB_MCP_URL: 'https://db-mcp.staging.evil.example.com/mcp', DB_MCP_TOKEN: STAGING_TOKEN })).toThrow();
+  });
+  it('rechaza localhost sin DB_MCP_ALLOW_LOCAL=1', () => {
+    expect(() => loadConfig({ DB_MCP_URL: 'http://127.0.0.1:4010/mcp', DB_MCP_TOKEN: STAGING_TOKEN })).toThrow(/DB_MCP_ALLOW_LOCAL/);
   });
 });
