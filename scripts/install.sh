@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Instala el puente de Standar DB para Codex y Claude Code (macOS / Linux).
 # Uso: DB_MCP_TOKEN=... bash install.sh
-# El token se lee del entorno; nunca se escribe en un archivo de configuración.
+# El token se lee del entorno; Claude Code guarda solo la referencia ${DB_MCP_TOKEN}, nunca el valor.
 set -euo pipefail
 
 REPO="Standar-ai/standar-db-plugin"
@@ -22,10 +22,22 @@ base="https://github.com/${REPO}/releases"
 if [ "$VERSION" = "latest" ]; then dl="${base}/latest/download"; else dl="${base}/download/${VERSION}"; fi
 curl -fsSL "$dl/bridge.js" -o "$DEST/bridge.js.tmp"
 curl -fsSL "$dl/SHA256SUMS" -o "$DEST/SHA256SUMS.tmp"
+curl -fsSL "$dl/SHA256SUMS.sig" -o "$DEST/SHA256SUMS.sig.tmp"
+# Firma Ed25519 de la lista de checksums (clave pública fija en este script). Sin firma válida no se instala.
+cat > "$DEST/release-public.pem" <<'PEM'
+-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEAoT3e1/EvyKzmTOsbainSUPBApeRes3vi1Kh3dfnH4Bs=
+-----END PUBLIC KEY-----
+PEM
+node -e '
+const c = require("crypto"), fs = require("fs"), d = process.argv[1];
+const ok = c.verify(null, fs.readFileSync(d + "/SHA256SUMS.tmp"), fs.readFileSync(d + "/release-public.pem"), fs.readFileSync(d + "/SHA256SUMS.sig.tmp"));
+process.exit(ok ? 0 : 1);' "$DEST" || { echo "Firma de la release no válida; no se instala." >&2; rm -f "$DEST"/*.tmp; exit 1; }
+rm -f "$DEST/release-public.pem"
 expected="$(grep ' bridge.js$' "$DEST/SHA256SUMS.tmp" | awk '{print $1}')"
 actual="$(shasum -a 256 "$DEST/bridge.js.tmp" | awk '{print $1}')"
 [ -n "$expected" ] && [ "$expected" = "$actual" ] || { echo "Checksum no coincide; no se instala." >&2; rm -f "$DEST"/*.tmp; exit 1; }
-mv -f "$DEST/bridge.js.tmp" "$DEST/bridge.js"; mv -f "$DEST/SHA256SUMS.tmp" "$DEST/SHA256SUMS"
+mv -f "$DEST/bridge.js.tmp" "$DEST/bridge.js"; mv -f "$DEST/SHA256SUMS.tmp" "$DEST/SHA256SUMS"; rm -f "$DEST/SHA256SUMS.sig.tmp"
 echo "Puente instalado en $DEST/bridge.js"
 
 # Codex: bloque idempotente en config.toml; el token viene de DB_MCP_TOKEN.
@@ -60,7 +72,7 @@ echo "Codex configurado en $cfg"
 # Claude Code (si está instalado): servidor de usuario; el token se pasa por entorno.
 if command -v claude >/dev/null; then
   claude mcp remove standar-db-staging -s user >/dev/null 2>&1 || true
-  claude mcp add -s user standar-db-staging -e DB_MCP_URL="$URL" -e DB_MCP_TOKEN="$DB_MCP_TOKEN" -- node "$DEST/bridge.js" >/dev/null
-  echo "Claude Code configurado (servidor standar-db-staging)."
+  claude mcp add -s user standar-db-staging -e DB_MCP_URL="$URL" -e 'DB_MCP_TOKEN=${DB_MCP_TOKEN}' -- node "$DEST/bridge.js" >/dev/null
+  echo "Claude Code configurado (referencia a \$DB_MCP_TOKEN; expórtala en tu shell)."
 fi
 echo "Listo. Reinicia Codex o Claude Code."

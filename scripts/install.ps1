@@ -16,6 +16,17 @@ New-Item -ItemType Directory -Force -Path $Dest | Out-Null
 $base = "https://github.com/$Repo/releases/latest/download"
 Invoke-WebRequest -Uri "$base/bridge.js" -OutFile "$Dest\bridge.js.tmp" -UseBasicParsing
 Invoke-WebRequest -Uri "$base/SHA256SUMS" -OutFile "$Dest\SHA256SUMS.tmp" -UseBasicParsing
+Invoke-WebRequest -Uri "$base/SHA256SUMS.sig" -OutFile "$Dest\SHA256SUMS.sig.tmp" -UseBasicParsing
+$pub = @"
+-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEAoT3e1/EvyKzmTOsbainSUPBApeRes3vi1Kh3dfnH4Bs=
+-----END PUBLIC KEY-----
+"@
+Set-Content -Path "$Dest\release-public.pem" -Value $pub -Encoding ascii
+$ok = & node -e "const c=require('crypto'),fs=require('fs'),d=process.argv[1];process.exit(c.verify(null,fs.readFileSync(d+'/SHA256SUMS.tmp'),fs.readFileSync(d+'/release-public.pem'),fs.readFileSync(d+'/SHA256SUMS.sig.tmp'))?0:1)" $Dest
+$sigOk = ($LASTEXITCODE -eq 0)
+Remove-Item "$Dest\release-public.pem" -ErrorAction SilentlyContinue
+if (-not $sigOk) { Remove-Item "$Dest\*.tmp"; throw 'Firma de la release no válida; no se instala.' }
 $expected = (Get-Content "$Dest\SHA256SUMS.tmp" | Where-Object { $_ -match ' bridge\.js$' } | ForEach-Object { ($_ -split '\s+')[0] })
 $actual = (Get-FileHash "$Dest\bridge.js.tmp" -Algorithm SHA256).Hash.ToLower()
 if (-not $expected -or $expected -ne $actual) { Remove-Item "$Dest\*.tmp"; throw 'Checksum no coincide; no se instala.' }
@@ -46,7 +57,7 @@ Write-Output "Codex configurado en $cfg"
 # Claude Code (si está instalado).
 if (Get-Command claude -ErrorAction SilentlyContinue) {
   claude mcp remove standar-db-staging -s user *> $null
-  claude mcp add -s user standar-db-staging -e "DB_MCP_URL=$Url" -e "DB_MCP_TOKEN=$env:DB_MCP_TOKEN" -- node "$Dest\bridge.js" *> $null
+  claude mcp add -s user standar-db-staging -e "DB_MCP_URL=$Url" -e "DB_MCP_TOKEN=\${DB_MCP_TOKEN}" -- node "$Dest\bridge.js" *> $null
   Write-Output 'Claude Code configurado (servidor standar-db-staging).'
 }
 Write-Output 'Listo. Reinicia Codex o Claude Code.'
