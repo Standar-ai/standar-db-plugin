@@ -9,6 +9,24 @@ Este repositorio contiene solo el **puente** (cliente). El servicio no está en 
 - Un token personal que te entrega el equipo (empieza por `sdb_staging_`).
 - Para Claude Code y Codex: Node.js LTS (`node -v`).
 
+## Instalación rápida (Codex y Claude Code)
+
+macOS / Linux:
+
+```sh
+export DB_MCP_TOKEN=sdb_staging_...   # tu token
+curl -fsSL https://github.com/Standar-ai/standar-db-plugin/releases/latest/download/install.sh | bash
+```
+
+Windows (PowerShell):
+
+```powershell
+$env:DB_MCP_TOKEN = "sdb_staging_..."
+irm https://github.com/Standar-ai/standar-db-plugin/releases/latest/download/install.ps1 | iex
+```
+
+El instalador descarga `bridge.js`, verifica su SHA-256 y configura Codex y Claude Code. El token no se guarda en ningún archivo de configuración.
+
 ## Claude Desktop (sin terminal)
 
 1. Descarga `standar-db-staging.mcpb` desde la última versión en *Releases*.
@@ -17,7 +35,7 @@ Este repositorio contiene solo el **puente** (cliente). El servicio no está en 
 
 ## Claude Code
 
-Ver `packaging/mcp.json.example`: define `DB_MCP_URL` y `DB_MCP_TOKEN` (variable de entorno, no escribas el token en el archivo).
+Lo hace el instalador. Manual: ver `packaging/mcp.json.example`: define `DB_MCP_URL` y `DB_MCP_TOKEN` (variable de entorno, no escribas el token en el archivo).
 
 ## Codex
 
