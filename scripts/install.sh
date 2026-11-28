@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Instala el puente de Standar DB para Codex y Claude Code (macOS / Linux).
-# Uso: DB_MCP_TOKEN=sdb_staging_... bash install.sh [--version v0.1.0]
+# Uso: DB_MCP_TOKEN=... bash install.sh
 # El token se lee del entorno; nunca se escribe en un archivo de configuración.
 set -euo pipefail
 
@@ -14,7 +14,7 @@ if [ -z "${DB_MCP_TOKEN:-}" ]; then
   echo "Falta DB_MCP_TOKEN. Exporta tu token y vuelve a ejecutar este script." >&2
   exit 1
 fi
-case "$DB_MCP_TOKEN" in sdb_${ENV_NAME}_*) ;; *) echo "El token no es de ${ENV_NAME} (debe empezar por sdb_${ENV_NAME}_)." >&2; exit 1;; esac
+case "$DB_MCP_TOKEN" in sdb_${ENV_NAME}_*) ;; *) echo "El token no es válido para este entorno." >&2; exit 1;; esac
 command -v node >/dev/null || { echo "Necesitas Node.js LTS (node -v)." >&2; exit 1; }
 
 mkdir -p "$DEST"

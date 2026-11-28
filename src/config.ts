@@ -55,7 +55,7 @@ function parseToken(raw: string): { token: string; env: Env } {
   const match = TOKEN_RE.exec(raw);
   if (!match) {
     throw new ConfigError(
-      'DB_MCP_TOKEN no tiene el formato esperado (debe empezar por sdb_staging_ o sdb_production_).',
+      'DB_MCP_TOKEN no tiene el formato esperado.',
     );
   }
   return { token: raw, env: match[1] as Env };
@@ -70,7 +70,7 @@ export function loadConfig(env: Record<string, string | undefined>): BridgeConfi
   const rawToken = requireVar(
     env,
     'DB_MCP_TOKEN',
-    'Indica el token que te entregó el administrador (sdb_staging_… o sdb_production_…).',
+    'Indica el token que te entregó el administrador.',
   );
 
   const { url, env: urlEnv } = parseUrl(rawUrl);

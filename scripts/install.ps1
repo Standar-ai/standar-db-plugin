@@ -1,5 +1,5 @@
 # Instala el puente de Standar DB para Codex y Claude Code (Windows).
-# Uso (PowerShell): $env:DB_MCP_TOKEN = "sdb_staging_..."; .\install.ps1
+# Uso (PowerShell): $env:DB_MCP_TOKEN = "..."; .\install.ps1
 # El token se lee del entorno; nunca se escribe en un archivo de configuración.
 $ErrorActionPreference = 'Stop'
 
@@ -9,7 +9,7 @@ $Url = "https://db-mcp.$EnvName.standar.ai/mcp"
 $Dest = Join-Path $env:USERPROFILE '.standar-db'
 
 if (-not $env:DB_MCP_TOKEN) { throw 'Falta DB_MCP_TOKEN. Define la variable y vuelve a ejecutar.' }
-if (-not $env:DB_MCP_TOKEN.StartsWith("sdb_${EnvName}_")) { throw "El token no es de $EnvName." }
+if (-not $env:DB_MCP_TOKEN.StartsWith("sdb_${EnvName}_")) { throw "El token no es válido para este entorno." }
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw 'Necesitas Node.js LTS (node -v).' }
 
 New-Item -ItemType Directory -Force -Path $Dest | Out-Null

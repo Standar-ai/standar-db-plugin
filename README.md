@@ -6,7 +6,7 @@ Este repositorio contiene solo el **puente** (cliente). El servicio no está en 
 
 ## Requisitos
 
-- Un token personal que te entrega el equipo (empieza por `sdb_staging_`).
+- Un token personal que te entrega el equipo.
 - Para Claude Code y Codex: Node.js LTS (`node -v`).
 
 ## Instalación rápida (Codex y Claude Code)
@@ -14,14 +14,14 @@ Este repositorio contiene solo el **puente** (cliente). El servicio no está en 
 macOS / Linux:
 
 ```sh
-export DB_MCP_TOKEN=sdb_staging_...   # tu token
+export DB_MCP_TOKEN=...   # tu token
 curl -fsSL https://github.com/Standar-ai/standar-db-plugin/releases/latest/download/install.sh | bash
 ```
 
 Windows (PowerShell):
 
 ```powershell
-$env:DB_MCP_TOKEN = "sdb_staging_..."
+$env:DB_MCP_TOKEN = "..."
 irm https://github.com/Standar-ai/standar-db-plugin/releases/latest/download/install.ps1 | iex
 ```
 
