@@ -34,6 +34,10 @@ El instalador descarga `bridge.js`, verifica su SHA-256 y configura Codex y Clau
 
 Cada token funciona solo en el entorno para el que se emitió. Un token de staging en producción recibe 401.
 
+## Skill para agentes
+
+El instalador también instala la skill `standar-db` en `~/.claude/skills/`. Enseña a Claude a elegir la herramienta, escribir consultas acotadas y explicar los errores. Para instalarla a mano, copia `SKILL.md` de la release a `~/.claude/skills/standar-db/`.
+
 ## Verificación de la descarga
 
 Cada release incluye `SHA256SUMS` y `SHA256SUMS.sig` (firma Ed25519). El instalador verifica la firma con la clave pública de `scripts/release-public.pem` antes de instalar nada. Para comprobarlo a mano:

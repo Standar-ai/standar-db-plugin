@@ -37,7 +37,12 @@ rm -f "$DEST/release-public.pem"
 expected="$(grep ' bridge.js$' "$DEST/SHA256SUMS.tmp" | awk '{print $1}')"
 actual="$(shasum -a 256 "$DEST/bridge.js.tmp" | awk '{print $1}')"
 [ -n "$expected" ] && [ "$expected" = "$actual" ] || { echo "Checksum no coincide; no se instala." >&2; rm -f "$DEST"/*.tmp; exit 1; }
-mv -f "$DEST/bridge.js.tmp" "$DEST/bridge.js"; mv -f "$DEST/SHA256SUMS.tmp" "$DEST/SHA256SUMS"; rm -f "$DEST/SHA256SUMS.sig.tmp"
+# Skill de Claude Code (instrucciones de uso): mismo control de checksum y firma.
+curl -fsSL "$dl/SKILL.md" -o "$DEST/SKILL.md.tmp"
+skill_expected="$(grep ' SKILL.md$' "$DEST/SHA256SUMS.tmp" | awk '{print $1}')"
+skill_actual="$(shasum -a 256 "$DEST/SKILL.md.tmp" | awk '{print $1}')"
+[ -n "$skill_expected" ] && [ "$skill_expected" = "$skill_actual" ] || { echo "Checksum de la skill no coincide; no se instala." >&2; rm -f "$DEST"/*.tmp; exit 1; }
+mv -f "$DEST/bridge.js.tmp" "$DEST/bridge.js"; mv -f "$DEST/SKILL.md.tmp" "$DEST/SKILL.md"; mv -f "$DEST/SHA256SUMS.tmp" "$DEST/SHA256SUMS"; rm -f "$DEST/SHA256SUMS.sig.tmp"
 echo "Puente instalado en $DEST/bridge.js"
 
 # Codex: bloque idempotente en config.toml; el token viene de DB_MCP_TOKEN.
@@ -69,10 +74,22 @@ open(cfg,'w').write(s)
 PY
 echo "Codex configurado en $cfg"
 
-# Claude Code (si está instalado): servidor de usuario; el token se pasa por entorno.
+# Skill para los agentes de Claude Code.
+mkdir -p "$HOME/.claude/skills/standar-db"
+cp "$DEST/SKILL.md" "$HOME/.claude/skills/standar-db/SKILL.md"
+echo "Skill instalada en ~/.claude/skills/standar-db"
+
+# Claude Code (si está instalado). En macOS el comando lee el token del Keychain al arrancar,
+# así funciona también en sesiones que no cargan el perfil de shell. Fuera de macOS, usa la variable.
 if command -v claude >/dev/null; then
   claude mcp remove standar-db-staging -s user >/dev/null 2>&1 || true
-  claude mcp add -s user standar-db-staging -e DB_MCP_URL="$URL" -e 'DB_MCP_TOKEN=${DB_MCP_TOKEN}' -- node "$DEST/bridge.js" >/dev/null
-  echo "Claude Code configurado (referencia a \$DB_MCP_TOKEN; expórtala en tu shell)."
+  if command -v security >/dev/null; then
+    security add-generic-password -a "$(id -un)" -s standar-db-staging-token -w "$DB_MCP_TOKEN" -U
+    claude mcp add -s user standar-db-staging -e DB_MCP_URL="$URL" -- sh -c "DB_MCP_TOKEN=\"\$(security find-generic-password -a \"\$(id -un)\" -s standar-db-staging-token -w)\" exec node \"\$HOME/.standar-db/bridge.js\"" >/dev/null
+    echo "Claude Code configurado (token en el Keychain: standar-db-staging-token)."
+  else
+    claude mcp add -s user standar-db-staging -e DB_MCP_URL="$URL" -e 'DB_MCP_TOKEN=${DB_MCP_TOKEN}' -- node "$DEST/bridge.js" >/dev/null
+    echo "Claude Code configurado (referencia a \$DB_MCP_TOKEN; expórtala en tu shell)."
+  fi
 fi
 echo "Listo. Reinicia Codex o Claude Code."
